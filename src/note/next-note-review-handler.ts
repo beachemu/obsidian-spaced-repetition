@@ -25,19 +25,35 @@ export class NextNoteReviewHandler {
         this._noteReviewQueue = noteReviewQueue;
     }
 
-    async autoReviewNextNote(): Promise<void> {
-        if (this.settings.autoNextNote) {
-            if (!this._lastSelectedReviewDeck) {
-                const reviewDeckKeys: string[] = this._noteReviewQueue.reviewDeckNameList;
-                if (reviewDeckKeys.length > 0) this._lastSelectedReviewDeck = reviewDeckKeys[0];
-                else {
-                    // 2024-07-05 existing functionality: Code doesn't look at other decks
-                    new Notice(t("ALL_CAUGHT_UP"));
-                    return;
-                }
-            }
-            await this.reviewNextNote(this._lastSelectedReviewDeck);
+    /**
+     * Automatically opens the next note for review after a review response has been saved.
+     *
+     * @param reviewedNoteDeckKeys - The deck keys (tagsToReview entries) that the just-reviewed
+     *     note belongs to, if known. When provided, the next note is drawn from one of these decks
+     *     rather than from a stale or arbitrary global selection.
+     */
+    async autoReviewNextNote(reviewedNoteDeckKeys?: string[]): Promise<void> {
+        if (!this.settings.autoNextNote) return;
+
+        let selectedDeck: string | null = this._lastSelectedReviewDeck;
+
+        if (reviewedNoteDeckKeys && reviewedNoteDeckKeys.length > 0) {
+            // Preserve the user's last deck if the reviewed note belongs to it.
+            const last = this._lastSelectedReviewDeck;
+            selectedDeck =
+                last && reviewedNoteDeckKeys.includes(last) ? last : reviewedNoteDeckKeys[0];
         }
+
+        if (selectedDeck === null) {
+            const reviewDeckKeys: string[] = this._noteReviewQueue.reviewDeckNameList;
+            if (reviewDeckKeys.length === 0) {
+                new Notice(t("ALL_CAUGHT_UP"));
+                return;
+            }
+            selectedDeck = reviewDeckKeys[0];
+        }
+
+        await this.reviewNextNote(selectedDeck);
     }
 
     async reviewNextNoteModal(): Promise<void> {

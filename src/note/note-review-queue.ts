@@ -84,8 +84,6 @@ export class NoteReviewQueue {
                 if (scheduledNote !== undefined)
                     scheduledNote.dueUnix = scheduleInfo.dueDate.valueOf();
             }
-
-            break;
         }
     }
 }

@@ -272,7 +272,12 @@ export class DataManager {
         new Notice(t("RESPONSE_RECEIVED"));
 
         if (this.settingsManager.settings.autoNextNote) {
-            await this.plugin.nextNoteReviewHandler.autoReviewNextNote();
+            // Scope the next note to the deck(s) the just-reviewed note belongs to.
+            const matchedDeckKeys = SettingsUtil.filterForNoteReviewTag(
+                this.settingsManager.settings,
+                tags,
+            );
+            await this.plugin.nextNoteReviewHandler.autoReviewNextNote(matchedDeckKeys);
         }
     }
 

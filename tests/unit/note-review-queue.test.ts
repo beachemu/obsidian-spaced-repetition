@@ -75,6 +75,7 @@ describe("updateScheduleInfo", () => {
         expect(osrCore.noteReviewQueue.reviewDecks.get("#review")?.scheduledNotes.length).toEqual(
             1,
         );
+        // Note A is not in #review-2 (only #review), so that deck is unchanged.
         expect(osrCore.noteReviewQueue.reviewDecks.get("#review-2")?.newNotes.length).toEqual(1);
         expect(osrCore.noteReviewQueue.reviewDecks.get("#review-2")?.scheduledNotes.length).toEqual(
             0,
@@ -92,6 +93,40 @@ describe("updateScheduleInfo", () => {
         expect(osrCore.noteReviewQueue.reviewDecks.get("#review-2")?.newNotes.length).toEqual(1);
         expect(osrCore.noteReviewQueue.reviewDecks.get("#review-2")?.scheduledNotes.length).toEqual(
             0,
+        );
+    });
+
+    test("Multi-tag note is updated in all matching decks", async () => {
+        const modifiedSettings: SRSettings = {
+            ...DEFAULT_SETTINGS,
+            tagsToReview: ["#review", "#review-2"],
+        };
+        const osrCore: UnitTestOsrCore = new UnitTestOsrCore({
+            ...modifiedSettings,
+        });
+
+        await osrCore.loadTestVault("notes9");
+        expect(osrCore.noteReviewQueue.reviewDecks.size).toEqual(2);
+
+        // A.md in notes9 has both #review and #review-2.
+        // Verify it is in both decks before review.
+        expect(osrCore.noteReviewQueue.reviewDecks.get("#review")?.newNotes.length).toEqual(1);
+        expect(osrCore.noteReviewQueue.reviewDecks.get("#review-2")?.newNotes.length).toEqual(1);
+
+        await osrCore.saveNoteReviewResponse(
+            osrCore.getFileByNoteName("A"),
+            ReviewResponse.Easy,
+            modifiedSettings,
+        );
+
+        // After reviewing, the note should be moved from newNotes to scheduledNotes in BOTH decks.
+        expect(osrCore.noteReviewQueue.reviewDecks.get("#review")?.newNotes.length).toEqual(0);
+        expect(osrCore.noteReviewQueue.reviewDecks.get("#review")?.scheduledNotes.length).toEqual(
+            1,
+        );
+        expect(osrCore.noteReviewQueue.reviewDecks.get("#review-2")?.newNotes.length).toEqual(0);
+        expect(osrCore.noteReviewQueue.reviewDecks.get("#review-2")?.scheduledNotes.length).toEqual(
+            1,
         );
     });
 });
