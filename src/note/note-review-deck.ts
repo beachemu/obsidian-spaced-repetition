@@ -81,23 +81,21 @@ export class NoteReviewDeck {
     }
 
     determineNextNote(openRandomNote: boolean): ISRNoteTFile {
-        // Review due notes before new ones
-        const todayUnix: number = globalDateProvider.today.valueOf();
-        const dueNotes = this.scheduledNotes.filter((note) => note.isDue(todayUnix));
-        if (dueNotes.length > 0) {
-            const index = openRandomNote
-                ? globalRandomNumberProvider.getInteger(0, dueNotes.length - 1)
-                : 0;
-            return dueNotes[index].note;
-        }
-
-        if (this.newNotes.length > 0) {
-            const index = openRandomNote
-                ? globalRandomNumberProvider.getInteger(0, this.newNotes.length - 1)
-                : 0;
-            return this.newNotes[index];
-        }
-
+      // Review due notes before new ones
+      const todayUnix: number = globalDateProvider.today.valueOf();
+      const dueNotes = this.scheduledNotes.filter((note) => note.isDue(todayUnix));
+      if (this.newNotes.length > 0) {
+          const index = openRandomNote
+              ? globalRandomNumberProvider.getInteger(0, this.newNotes.length - 1)
+              : 0;
+          return this.newNotes[index];
+      }
+      if (dueNotes.length > 0) {
+          const index = openRandomNote
+              ? globalRandomNumberProvider.getInteger(0, dueNotes.length - 1)
+              : 0;
+          return dueNotes[index].note;
+      }
         return null;
     }
 }
